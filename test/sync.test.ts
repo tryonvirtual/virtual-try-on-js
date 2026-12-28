@@ -173,4 +173,27 @@ describe('replaceImages', () => {
     expect(res.imagesFailed).toHaveLength(1);
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
   });
+
+  it('rethrows a server error on the first add and keeps the old images', async () => {
+    const { tryon, calls } = fakeApi((method) => {
+      if (method === 'POST') return { status: 502, body: 'Bad gateway' };
+      return { body: { product: product({ images: [image('old-1')] }) } };
+    });
+    await expect(replaceImages(tryon, 'p-1', ['https://x.test/a.jpg'])).rejects.toMatchObject({ code: 'http_error' });
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+  });
+
+  it('rethrows a server error after the old images are gone instead of calling it an image failure', async () => {
+    let posts = 0;
+    const { tryon } = fakeApi((method) => {
+      if (method === 'POST') {
+        return ++posts === 1 ? { status: 201, body: { image: image('new-1') } } : { status: 502, body: 'Bad gateway' };
+      }
+      if (method === 'DELETE') return { body: { deleted: true } };
+      return { body: { product: product({ images: [image('old-1')] }) } };
+    });
+    await expect(replaceImages(tryon, 'p-1', ['https://x.test/a.jpg', 'https://x.test/b.jpg'])).rejects.toMatchObject({
+      code: 'http_error',
+    });
+  });
 });

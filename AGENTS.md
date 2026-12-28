@@ -80,12 +80,16 @@ const { product, imagesFailed } = await upsertByExternalId(tryon, {
 
 ## 5. Wait for processing, then switch try-on on
 
-Adding images starts processing in the background, usually done in under a minute:
+Adding images starts processing in the background, usually done in under a minute. Only AI
+photo try-on waits for it; a real-time AR product runs on its 3D model:
 
 ```ts
 import { waitUntilReady } from '@tryonvirtual/sdk';
 
-const ready = await waitUntilReady(tryon, product.id); // polls until swap_ready is true
+let ready = product;
+if (product.model_type !== 'realtime' && !product.swap_ready) {
+  ready = await waitUntilReady(tryon, product.id); // polls until swap_ready is true
+}
 if (ready.tryon_status !== 'active') {
   await tryon.products.update(
     ready.id,
@@ -126,6 +130,17 @@ if (isRenderable(product)) {
 - Do the check where the page is generated: at build time for a static site, at request time
   for server rendering (cache it: the API allows 120 requests a minute per key), or against a
   local copy of the product data.
+- **If the API call fails, render the page without the button.** Try-on is an extra: a product
+  page must never fail or wait because of it. At request time, create the client with
+  `{ maxRetries: 0, timeoutMs: 3000 }` and catch errors.
+- **Client-side routing** (Next.js, Remix, Nuxt, any single-page app): the script runs once per
+  page load, binds buttons on `DOMContentLoaded`, and fixes `window.openTryOn` to its product,
+  and a script added as HTML doesn't run after a client-side navigation. So for these apps,
+  never inject it with `innerHTML` or `dangerouslySetInnerHTML`: add the `<script>` element from
+  code in the product view, and on each product change remove the old one and
+  `delete window.openTryOn` first; open try-on from your own button with `window.openTryOn()`. See
+  https://docs.tryonvirtual.com/developers/custom-storefront/#3-handle-client-side-routing and
+  the Next.js example in `examples/nextjs/`.
 - **One product per page.** Every script defines the same `window.openTryOn`, so a second one
   replaces the first. On listing pages, link to the product page instead.
 - Style the button freely, or open try-on from your own element with `window.openTryOn()`.

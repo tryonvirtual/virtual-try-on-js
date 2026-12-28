@@ -47,4 +47,20 @@ describe('embedSnippet', () => {
       '>See it &lt;on&gt; you</button>',
     );
   });
+
+  it('accepts a numeric product id, as a database id often is', () => {
+    expect(embedSnippet({ shopSlug: 's', productId: 1234 as unknown as string })).toContain(
+      'data-tryon-product-id="1234"',
+    );
+  });
+
+  it.each([
+    ['shopSlug', { shopSlug: '', productId: 'p' }],
+    ['shopSlug', { shopSlug: undefined, productId: 'p' }],
+    ['productId', { shopSlug: 's', productId: '' }],
+  ])('refuses a missing %s', (_name, input) => {
+    expect(() => embedSnippet(input as unknown as Parameters<typeof embedSnippet>[0])).toThrow(
+      expect.objectContaining({ code: 'validation_error' }),
+    );
+  });
 });

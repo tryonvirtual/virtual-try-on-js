@@ -28,30 +28,35 @@ const catalog = [
 ];
 
 for (const item of catalog) {
-  const { product, created, imagesFailed } = await upsertByExternalId(tryon, item);
-  console.log(`${created ? 'created' : 'updated'} ${item.external_id} → ${product.id}`);
-  for (const f of imagesFailed) console.warn(`  image failed (${f.code}): ${f.url} — ${f.message}`);
+  try {
+    const { product, created, imagesFailed } = await upsertByExternalId(tryon, item);
+    console.log(`${created ? 'created' : 'updated'} ${item.external_id} → ${product.id}`);
+    for (const f of imagesFailed) console.warn(`  image failed (${f.code}): ${f.url} — ${f.message}`);
 
-  let ready = product;
-  if (product.model_type !== 'realtime' && !product.swap_ready) {
-    try {
-      ready = await waitUntilReady(tryon, product.id);
-    } catch (e) {
-      console.warn(`  not ready: ${e.message}`);
+    if (product.images.length === 0) {
+      console.warn('  no images: add a working image URL, then run again');
       continue;
     }
-  }
 
-  // Switch try-on on without overriding a mode already chosen in the panel
-  // (changing mode on an enabled product switches it off).
-  if (ready.tryon_status !== 'active') {
-    ready = await tryon.products.update(
-      ready.id,
-      ready.model_type ? { tryon_enabled: true } : { mode: 'swap', tryon_enabled: true },
-    );
-  }
+    let ready = product;
+    if (product.model_type !== 'realtime' && !product.swap_ready) {
+      ready = await waitUntilReady(tryon, product.id);
+    }
 
-  if (isRenderable(ready)) {
-    console.log(embedSnippet({ shopSlug, productId: item.external_id }));
+    // Switch try-on on only for products this run created or that never had a mode:
+    // a product the merchant switched off in the panel stays off. A mode already set
+    // is never sent again (changing mode on an enabled product switches it off).
+    if (ready.tryon_status !== 'active' && (created || !ready.model_type)) {
+      ready = await tryon.products.update(
+        ready.id,
+        ready.model_type ? { tryon_enabled: true } : { mode: 'swap', tryon_enabled: true },
+      );
+    }
+
+    if (isRenderable(ready)) {
+      console.log(embedSnippet({ shopSlug, productId: item.external_id }));
+    }
+  } catch (e) {
+    console.warn(`${item.external_id}: ${e.message}`);
   }
 }

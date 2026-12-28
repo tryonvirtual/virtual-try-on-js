@@ -3,6 +3,8 @@ import { TryOnError } from './errors';
 import type { CreateProductInput, ImageFailure, Product, UpdateProductInput } from './types';
 
 const MAX_IMAGES = 10;
+/** Errors that are about the image URL itself; anything else (auth, server, rate limit, network) is thrown. */
+const IMAGE_ERROR_CODES = new Set(['invalid_url', 'unreachable_url', 'not_an_image', 'too_large', 'validation_error']);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type UpsertInput = CreateProductInput & { external_id: string };
@@ -69,7 +71,7 @@ export async function waitUntilReady(
  *   3. add the remaining URLs; if none came after step 2, delete the first new image and
  *      add its URL again, so the last processing run sees only the new images.
  * If no new image can be added, the old images stay. Per-URL failures are returned in
- * `imagesFailed`; a rate limit or network error is thrown.
+ * `imagesFailed`; any other error (auth, server, rate limit, network, timeout) is thrown.
  */
 export async function replaceImages(
   client: TryOn,
@@ -86,7 +88,7 @@ export async function replaceImages(
     try {
       return await client.images.add(productId, url);
     } catch (e) {
-      if (!(e instanceof TryOnError) || e.status === 0 || e.code === 'rate_limited') throw e;
+      if (!(e instanceof TryOnError) || !IMAGE_ERROR_CODES.has(e.code)) throw e;
       imagesFailed.push({ url, code: e.code, message: e.message });
       return undefined;
     }

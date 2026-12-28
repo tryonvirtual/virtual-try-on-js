@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [18, 20, 22, 24]
+        node: [20, 22, 24]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -25,6 +25,26 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm pack --dry-run
+
+  # The toolchain (vitest, vite) needs Node 20+, but the package itself only needs fetch,
+  # FormData and Blob: build on 22, then load the built package on 18.
+  node-18:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 18
+      - run: |
+          node -e "const { TryOn, embedSnippet } = require('./dist/index.cjs'); new TryOn({ apiKey: 'tryon_sk_your_key' }); embedSnippet({ shopSlug: 's', productId: 'p' });"
+      - run: |
+          node --input-type=module -e "const { TryOn } = await import('./dist/index.js'); new TryOn({ apiKey: 'tryon_sk_your_key' });"
 
   spec-check:
     runs-on: ubuntu-latest

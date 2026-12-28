@@ -40,14 +40,17 @@ const { product } = await upsertByExternalId(tryon, {
   images: ['https://yourstore.com/images/aviator.jpg'],
 });
 
-// 2. Wait for image processing, then switch AI photo try-on on
+// 2. Wait for image processing, then switch try-on on (keeping a mode already chosen in the panel)
 const ready = await waitUntilReady(tryon, product.id);
-const live = await tryon.products.update(ready.id, { mode: 'swap', tryon_enabled: true });
+const live = await tryon.products.update(
+  ready.id,
+  ready.model_type ? { tryon_enabled: true } : { mode: 'swap', tryon_enabled: true },
+);
 
-// 3. Put the button on the product page
-if (isRenderable(live)) {
-  const html = embedSnippet({ shopSlug: process.env.TRYON_SHOP_SLUG!, productId: 'aviator-sunglasses' });
-}
+// 3. Server-rendered page: add the button and script (client-routed apps: see AGENTS.md §6)
+const html = isRenderable(live)
+  ? embedSnippet({ shopSlug: process.env.TRYON_SHOP_SLUG!, productId: 'aviator-sunglasses' })
+  : '';
 ```
 
 The full walkthrough is in the [Quickstart](https://docs.tryonvirtual.com/developers/quickstart/),
@@ -55,7 +58,7 @@ and [`examples/`](examples) has a catalog sync script and a Next.js product page
 
 ## API
 
-`new TryOn({ apiKey, baseUrl?, maxRetries?, fetch? })`
+`new TryOn({ apiKey, baseUrl?, maxRetries?, timeoutMs?, fetch? })` (defaults: 2 retries after a `429`, 30 s timeout)
 
 | Method | |
 |---|---|

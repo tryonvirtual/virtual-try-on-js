@@ -96,6 +96,37 @@ describe('Http errors', () => {
   });
 });
 
+describe('Http timeout', () => {
+  const hangs = () =>
+    vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+        }),
+    );
+
+  it('aborts after timeoutMs with code timeout', async () => {
+    vi.useFakeTimers();
+    const fetch = hangs();
+    const http = new Http({ apiKey: 'tryon_sk_test', fetch: fetch as unknown as typeof globalThis.fetch, timeoutMs: 5000 });
+    const p = http.request('GET', '/usage').catch((e) => e);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toMatchObject({ code: 'timeout', status: 0 });
+  });
+
+  it('times out after 30 seconds by default', async () => {
+    vi.useFakeTimers();
+    const fetch = hangs();
+    const http = new Http({ apiKey: 'tryon_sk_test', fetch: fetch as unknown as typeof globalThis.fetch });
+    let settled = false;
+    const p = http.request('GET', '/usage').catch((e) => ((settled = true), e));
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await p).toMatchObject({ code: 'timeout' });
+  });
+});
+
 describe('Http rate limiting', () => {
   it('waits for Retry-After and retries a 429', async () => {
     vi.useFakeTimers();

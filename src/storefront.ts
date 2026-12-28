@@ -1,3 +1,4 @@
+import { TryOnError } from './errors';
 import type { Product } from './types';
 
 const BOOTSTRAP_URL = 'https://widget.tryonvirtual.com/api/v1/tryon/scripts/embed/bootstrap.js';
@@ -21,8 +22,8 @@ export function isRenderable(
 export interface EmbedSnippetOptions {
   /** Your shop slug, from the panel: Settings → Shop. */
   shopSlug: string;
-  /** The TryOn product id, or your own `external_id` if you set one. */
-  productId: string;
+  /** The TryOn product id, or your own `external_id` if you set one. A number is accepted. */
+  productId: string | number;
   /** Button text. Default "Try On". */
   label?: string;
 }
@@ -31,10 +32,13 @@ export interface EmbedSnippetOptions {
  * The two snippets for one product page: the button and that product's bootstrap script.
  * One product per page: every bootstrap script defines the same `window.openTryOn`.
  */
-export function embedSnippet({ shopSlug, productId, label = 'Try On' }: EmbedSnippetOptions): string {
+export function embedSnippet({ shopSlug, productId: id, label = 'Try On' }: EmbedSnippetOptions): string {
+  if (!shopSlug) throw new TryOnError('validation_error', 'embedSnippet needs your shopSlug (panel: Settings → Shop).');
+  const productId = id === undefined || id === null ? '' : String(id);
+  if (!productId) throw new TryOnError('validation_error', 'embedSnippet needs a productId.');
   const src = `${BOOTSTRAP_URL}?shop_slug=${encodeURIComponent(shopSlug)}&productId=${encodeURIComponent(productId)}`;
   return (
-    `<button type="button" data-tryon-product-id="${escapeHtml(productId)}">${escapeHtml(label)}</button>\n` +
+    `<button type="button" data-tryon-product-id="${escapeHtml(productId)}">${escapeHtml(String(label))}</button>\n` +
     `<script async src="${escapeHtml(src)}"></script>`
   );
 }
