@@ -1,0 +1,524 @@
+openapi: 3.1.0
+info:
+  title: TryOn Public API
+  version: "1.0"
+  description: |
+    # TryOn Public API
+
+    Manage your products and virtual try-on programmatically. This API is for
+    merchants using the TryOn merchant panel (WooCommerce, custom platforms,
+    and other non-Shopify stores).
+
+    **Full documentation:** https://docs.tryonvirtual.com
+
+    - Quickstart: https://docs.tryonvirtual.com/developers/quickstart/
+    - Product lifecycle & readiness: https://docs.tryonvirtual.com/developers/product-lifecycle/
+    - Storefront integration: https://docs.tryonvirtual.com/developers/storefront-integration/
+    - Using your own product ids: https://docs.tryonvirtual.com/developers/using-your-own-ids/
+
+    The sections below (auth, rate limits, error envelope) are the reference
+    essentials. Everything else — setup steps, the try-on lifecycle, and
+    storefront embedding — lives at the links above.
+
+    ## Authentication
+
+    Every request needs your API key in the `Authorization` header:
+    `Authorization: Bearer tryon_sk_...`. Keys are created and revoked in the
+    panel by admin users (max 10 active keys).
+
+    ## Rate limits
+
+    120 requests per minute per API key. Exceeding it returns `429` with a
+    `Retry-After` header.
+
+    ## Errors
+
+    All errors share one envelope:
+
+    ```json
+    {"error": {"code": "not_found", "message": "Product not found"}}
+    ```
+
+    Codes: `unauthorized`, `not_found`, `validation_error`, `rate_limited`,
+    `invalid_url`, `unreachable_url`, `not_an_image`, `too_large`.
+servers:
+  - url: https://api.integration.tryonvirtual.com/v1
+    description: Production
+security:
+  - apiKey: []
+tags:
+  - name: Products
+    description: Create and manage products and their try-on configuration.
+  - name: Images
+    description: Attach product images by URL or direct upload.
+  - name: Usage
+    description: Monitor your monthly usage against plan limits.
+paths:
+  /products:
+    get:
+      tags:
+        - Products
+      summary: List products
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: category
+          in: query
+          schema:
+            $ref: "#/components/schemas/Category"
+        - name: tryon_status
+          in: query
+          schema:
+            type: string
+            enum:
+              - active
+              - inactive
+        - name: external_id
+          in: query
+          description: Exact match on your own product identifier.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated product list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Product"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
+    post:
+      tags:
+        - Products
+      summary: Create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - category
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                category:
+                  $ref: "#/components/schemas/Category"
+                sub_type:
+                  $ref: "#/components/schemas/SubType"
+                handle:
+                  type: string
+                  description: URL slug. Generated from the title when omitted.
+                external_id:
+                  type: string
+                  maxLength: 255
+                  description: |
+                    Your own identifier for this product (unique within your shop). Lets you look products up and wire the storefront using ids you already have.
+                images:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: uri
+                  description: |
+                    Image URLs to import. Each is downloaded (10s timeout, 15 MB max, must be an image content type). URLs that fail are reported in `images_failed` without failing the request.
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product:
+                    $ref: "#/components/schemas/Product"
+                  images_failed:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        url:
+                          type: string
+                        code:
+                          type: string
+                        message:
+                          type: string
+        "400":
+          $ref: "#/components/responses/ValidationError"
+  /products/{product_id}:
+    parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Products
+      summary: Get a product
+      responses:
+        "200":
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product:
+                    $ref: "#/components/schemas/Product"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags:
+        - Products
+      summary: Update a product / control try-on
+      description: |
+        Partial update. `mode` selects the try-on experience: `realtime` (3D asset AR) or `swap` (AI photo swap). Changing mode disables try-on until you re-enable it. Enabling try-on requires a category and a mode; `realtime` additionally requires an active 3D asset, and is refused for the `beauty` category (AI swap only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                category:
+                  $ref: "#/components/schemas/Category"
+                sub_type:
+                  $ref: "#/components/schemas/SubType"
+                handle:
+                  type: string
+                external_id:
+                  type: string
+                  maxLength: 255
+                mode:
+                  type: string
+                  enum:
+                    - realtime
+                    - swap
+                tryon_enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  product:
+                    $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags:
+        - Products
+      summary: Delete a product
+      description: Deletes the product, its images, and its 3D assets.
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /products/{product_id}/images:
+    parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags:
+        - Images
+      summary: Add an image
+      description: |
+        Either JSON with a public image `url` (we download it), or a multipart upload with an `image` file field. Max 15 MB. Allowed types: JPEG, PNG, WebP, GIF. The first image becomes the product's primary image.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - url
+              properties:
+                url:
+                  type: string
+                  format: uri
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - image
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Image attached
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  image:
+                    $ref: "#/components/schemas/ProductImage"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /products/{product_id}/images/{image_id}:
+    parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: image_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags:
+        - Images
+      summary: Remove an image
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /usage:
+    get:
+      tags:
+        - Usage
+      summary: Current month usage and quota
+      responses:
+        "200":
+          description: Usage summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  month:
+                    type: string
+                    example: 2026-08
+                  plan:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                        example: Essentials
+                      type:
+                        type: string
+                        enum:
+                          - free
+                          - essentials
+                          - premium
+                          - enterprise
+                      has_advanced_analytics:
+                        type: boolean
+                      has_auto_lighting:
+                        type: boolean
+                      overage_generation_price:
+                        type: number
+                        description: Price in USD charged per 3D generation beyond the plan's monthly allowance. 0 means the plan has no generation overage.
+                        example: 0.75
+                  opens:
+                    $ref: "#/components/schemas/QuotaSection"
+                  swap:
+                    $ref: "#/components/schemas/QuotaSection"
+                  products:
+                    $ref: "#/components/schemas/QuotaSection"
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: tryon_sk_...
+      description: API key from panel Settings → API Keys.
+  schemas:
+    Category:
+      type: string
+      enum:
+        - eyewear
+        - watch
+        - shoes
+        - jewelry
+        - clothes
+        - bag
+        - luggage
+        - beauty
+      description: |
+        `beauty` covers hair pieces, press-on nails, lip products, hair colour and hair accessories. It is AI swap only: setting mode `realtime` on a beauty product is refused with a 400 `validation_error`.
+    SubType:
+      type:
+        - string
+        - "null"
+      enum:
+        - earring
+        - necklace
+        - ring
+        - bracelet
+        - null
+      description: |
+        Jewelry only: which anchor the try-on uses (earring = ears, necklace = neck, ring = finger, bracelet = wrist). Omitted or null means we infer it from the title. Ignored for other categories.
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        external_id:
+          type:
+            - string
+            - "null"
+          description: |
+            Your own product identifier (SKU, database id...). Set it at create or via PATCH, filter with GET /products?external_id=..., and use it directly in the storefront button/script in place of our id. Read-only for Shopify-platform shops.
+        title:
+          type: string
+        handle:
+          type: string
+        category:
+          $ref: "#/components/schemas/Category"
+        sub_type:
+          $ref: "#/components/schemas/SubType"
+        status:
+          type: string
+        image_url:
+          type:
+            - string
+            - "null"
+        model_type:
+          type:
+            - string
+            - "null"
+          enum:
+            - realtime
+            - swap
+            - null
+          description: Try-on experience. Null when no mode is set yet.
+        tryon_status:
+          type: string
+          enum:
+            - active
+            - inactive
+        active_asset_id:
+          type:
+            - string
+            - "null"
+          description: UUID of the active 3D asset (realtime mode only).
+        swap_ready:
+          type: boolean
+          description: |
+            True once the product's images have been processed for AI try-on (processing starts when images are added, typically under a minute). Only show the storefront button when this is true and tryon_status is active.
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImage"
+        created_at:
+          type: string
+          format: date-time
+    ProductImage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+        position:
+          type: integer
+        is_primary:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    QuotaSection:
+      type: object
+      properties:
+        used:
+          type: integer
+        limit:
+          type: integer
+          description: 0 means unlimited
+        remaining:
+          type: integer
+          description: -1 means unlimited
+        percent_used:
+          type: number
+        is_exceeded:
+          type: boolean
+        is_near_limit:
+          type: boolean
+        is_unlimited:
+          type: boolean
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+  responses:
+    NotFound:
+      description: Resource not found (or belongs to another shop)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
