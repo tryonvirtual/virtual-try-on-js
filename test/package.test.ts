@@ -28,3 +28,29 @@ describe('CI', () => {
     expect(steps).toContain("import('./dist/index.js')");
   });
 });
+
+describe('npm search keywords', () => {
+  it('covers the words developers search for', () => {
+    for (const k of ['virtual-try-on', 'sdk', 'api-client', 'typescript', 'nextjs', 'headless-commerce', 'ai-try-on']) {
+      expect(pkg.keywords).toContain(k);
+    }
+  });
+});
+
+describe('context7.json', () => {
+  const read = () => JSON.parse(readFileSync(new URL('../context7.json', import.meta.url), 'utf8'));
+
+  it('stays inside the limits Context7 enforces (one bad rule drops them all)', () => {
+    const c = read();
+    expect(c.$schema).toBe('https://context7.com/schema/context7.json');
+    expect(c.projectTitle.length).toBeLessThanOrEqual(100);
+    expect(c.description.length).toBeLessThanOrEqual(500);
+    expect(c.rules.length).toBeGreaterThan(0);
+    expect(c.rules.length).toBeLessThanOrEqual(50);
+    for (const r of c.rules) expect(r.length).toBeLessThanOrEqual(255);
+  });
+
+  it('indexes the guides, not the tests, spec or generated types', () => {
+    expect(read().excludeFolders).toEqual(expect.arrayContaining(['test', 'spec', 'scripts', 'src/generated']));
+  });
+});

@@ -1,6 +1,6 @@
 {
   "name": "tryonvirtual",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Add virtual try-on to any online store: a TypeScript client for the TryOn Virtual API, with an AGENTS.md guide for coding agents.",
   "license": "MIT",
   "author": "TryOn Virtual (DIMENSO L.L.C-FZ) <hello@tryonvirtual.com>",
@@ -13,13 +13,27 @@
     "url": "https://github.com/tryonvirtual/virtual-try-on-js/issues"
   },
   "keywords": [
-    "virtual try-on",
     "virtual-try-on",
+    "virtual try-on",
+    "try-on",
     "tryon",
+    "ai-try-on",
     "ar",
+    "augmented-reality",
     "ecommerce",
+    "e-commerce",
+    "headless-commerce",
+    "headless",
     "woocommerce",
-    "headless"
+    "magento",
+    "nextjs",
+    "typescript",
+    "sdk",
+    "api-client",
+    "rest-api",
+    "eyewear",
+    "jewelry",
+    "fashion"
   ],
   "type": "module",
   "main": "./dist/index.cjs",

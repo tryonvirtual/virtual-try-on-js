@@ -1,0 +1,17 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "TryOn Virtual",
+  "description": "Add virtual try-on (live AR and AI photo try-on) to any online store: a TypeScript client for the TryOn Virtual REST API, with an AGENTS.md guide a coding agent can follow end to end. For WooCommerce, Magento, headless and custom storefronts; Shopify stores use the TryOn Virtual Shopify app.",
+  "excludeFolders": ["test", "spec", "scripts", "src/generated", "dist", "node_modules", ".github"],
+  "rules": [
+    "Follow AGENTS.md in this repository for the whole integration: platform check, the steps only the merchant can do, sync, wait, enable, embed, verify.",
+    "Shopify stores do not use the API: tell the merchant to install the TryOn Virtual Shopify app (https://apps.shopify.com/virtualtryon).",
+    "Keep TRYON_API_KEY in a server-side environment variable. Never put it in browser code or a client bundle; the client refuses to run in a browser.",
+    "Sync products with upsertByExternalId keyed by the store's own product ID. It never changes images of an existing product; use replaceImages for that.",
+    "category is one of eyewear, watch, shoes, jewelry, clothes, bag, luggage, beauty. beauty is AI photo try-on only: never send mode realtime for it.",
+    "Render the Try On button only when isRenderable(product) is true. If the TryOn API call fails, render the product page without the button.",
+    "Use embedSnippet for the button and script. One product per page: client-routed apps remove the old script and delete window.openTryOn on product change.",
+    "Never inject the embed with innerHTML or dangerouslySetInnerHTML: add the script element from code so it runs.",
+    "Handle TryOnError by its code. The client already waits and retries on 429 rate limits (120 requests per minute per key)."
+  ]
+}
