@@ -1,6 +1,6 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
-  "projectTitle": "TryOn Virtual",
+  "projectTitle": "TryOn Virtual TypeScript client",
   "description": "Add virtual try-on (live AR and AI photo try-on) to any online store: a TypeScript client for the TryOn Virtual REST API, with an AGENTS.md guide a coding agent can follow end to end. For WooCommerce, Magento, headless and custom storefronts; Shopify stores use the TryOn Virtual Shopify app.",
   "excludeFolders": ["test", "spec", "scripts", "src/generated", "dist", "node_modules", ".github"],
   "rules": [
