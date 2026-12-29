@@ -2,7 +2,7 @@
 // uses your store's product handle as the external_id you set when syncing to TryOn.
 //
 // Env: TRYON_API_KEY=tryon_sk_...  TRYON_SHOP_SLUG=your-shop
-import { TryOn, isRenderable } from '@tryonvirtual/sdk';
+import { TryOn, isRenderable } from 'tryonvirtual';
 import { TryOnButton } from './TryOnButton';
 
 // Re-check try-on readiness every 5 minutes instead of on every page view: the API

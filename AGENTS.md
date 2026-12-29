@@ -38,11 +38,11 @@ on the server, in a script, or in CI.
 ## 3. Install the client
 
 ```bash
-npm install @tryonvirtual/sdk
+npm install tryonvirtual
 ```
 
 ```ts
-import { TryOn } from '@tryonvirtual/sdk';
+import { TryOn } from 'tryonvirtual';
 const tryon = new TryOn({ apiKey: process.env.TRYON_API_KEY! });
 ```
 
@@ -55,7 +55,7 @@ https://api.integration.tryonvirtual.com/openapi.yaml
 For each product that should offer try-on, create or update it by the store's own id:
 
 ```ts
-import { upsertByExternalId } from '@tryonvirtual/sdk';
+import { upsertByExternalId } from 'tryonvirtual';
 
 const { product, imagesFailed } = await upsertByExternalId(tryon, {
   external_id: 'aviator-sunglasses', // the store's own id: SKU, database id or handle
@@ -84,7 +84,7 @@ Adding images starts processing in the background, usually done in under a minut
 photo try-on waits for it; a real-time AR product runs on its 3D model:
 
 ```ts
-import { waitUntilReady } from '@tryonvirtual/sdk';
+import { waitUntilReady } from 'tryonvirtual';
 
 let ready = product;
 if (product.model_type !== 'realtime' && !product.swap_ready) {
@@ -110,7 +110,7 @@ if (ready.tryon_status !== 'active') {
 Show it only when the product is ready, and use the store's own id as the product id:
 
 ```ts
-import { embedSnippet, isRenderable } from '@tryonvirtual/sdk';
+import { embedSnippet, isRenderable } from 'tryonvirtual';
 
 if (isRenderable(product)) {
   html += embedSnippet({ shopSlug: process.env.TRYON_SHOP_SLUG!, productId: 'aviator-sunglasses' });

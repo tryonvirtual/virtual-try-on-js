@@ -4,7 +4,7 @@
 //   TRYON_API_KEY=tryon_sk_... TRYON_SHOP_SLUG=your-shop node examples/sync-catalog.mjs
 //
 // Run it on your server or in CI, never in the browser: the API key is a secret.
-import { TryOn, embedSnippet, isRenderable, upsertByExternalId, waitUntilReady } from '@tryonvirtual/sdk';
+import { TryOn, embedSnippet, isRenderable, upsertByExternalId, waitUntilReady } from 'tryonvirtual';
 
 const tryon = new TryOn({ apiKey: process.env.TRYON_API_KEY });
 const shopSlug = process.env.TRYON_SHOP_SLUG;

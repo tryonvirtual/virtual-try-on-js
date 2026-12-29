@@ -1,5 +1,5 @@
 {
-  "name": "@tryonvirtual/sdk",
+  "name": "tryonvirtual",
   "version": "0.1.0",
   "description": "Add virtual try-on to any online store: a TypeScript client for the TryOn Virtual API, with an AGENTS.md guide for coding agents.",
   "license": "MIT",

@@ -1,6 +1,6 @@
 # Virtual try-on for any online store
 
-[![npm](https://img.shields.io/npm/v/@tryonvirtual/sdk)](https://www.npmjs.com/package/@tryonvirtual/sdk)
+[![npm](https://img.shields.io/npm/v/tryonvirtual)](https://www.npmjs.com/package/tryonvirtual)
 [![CI](https://github.com/tryonvirtual/virtual-try-on-js/actions/workflows/ci.yml/badge.svg)](https://github.com/tryonvirtual/virtual-try-on-js/actions/workflows/ci.yml)
 
 The TypeScript client for [TryOn Virtual](https://tryonvirtual.com), and a step-by-step guide your
@@ -17,7 +17,7 @@ for eyewear, watches, earrings, necklaces and bracelets. More than 800 stores us
 ## Install
 
 ```bash
-npm install @tryonvirtual/sdk
+npm install tryonvirtual
 ```
 
 Node 18+, Bun, Deno or any runtime with `fetch`. No dependencies.
@@ -28,7 +28,7 @@ You need a TryOn account ([start free](https://tryonvirtual.com/virtual-try-on-a
 an API key (panel → Settings → API Keys) and your shop slug (Settings → Shop).
 
 ```ts
-import { TryOn, upsertByExternalId, waitUntilReady, isRenderable, embedSnippet } from '@tryonvirtual/sdk';
+import { TryOn, upsertByExternalId, waitUntilReady, isRenderable, embedSnippet } from 'tryonvirtual';
 
 const tryon = new TryOn({ apiKey: process.env.TRYON_API_KEY! });
 
