@@ -11,6 +11,10 @@ category, and **real-time AR** through the camera for eyewear, watches, earrings
 and bracelets. Shopper photos are deleted within 24 hours; live AR camera frames never leave
 the shopper's device.
 
+This file is for adding try-on to a store. To manage a store that already uses TryOn Virtual from
+an AI assistant, connect the remote MCP server at `https://mcp.tryonvirtual.com`:
+https://docs.tryonvirtual.com/ai-assistants/
+
 ## 1. Pick the path for the store's platform
 
 Check what the store runs on before writing any code:
