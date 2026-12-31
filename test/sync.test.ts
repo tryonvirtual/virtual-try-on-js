@@ -153,14 +153,14 @@ describe('replaceImages', () => {
     const { tryon, calls } = fakeApi((method, _path, body) => {
       if (method === 'POST') {
         return (body as { url: string }).url.endsWith('bad.jpg')
-          ? { status: 400, body: { error: { code: 'unreachable_url', message: 'Timed out' } } }
+          ? { status: 400, body: { error: { code: 'timed_out', message: 'Took too long' } } }
           : { status: 201, body: { image: image('new-1') } };
       }
       if (method === 'DELETE') return { body: { deleted: true } };
       return { body: { product: product({ images: [image('old-1')] }) } };
     });
     const res = await replaceImages(tryon, 'p-1', ['https://x.test/bad.jpg', 'https://x.test/good.jpg']);
-    expect(res.imagesFailed).toEqual([{ url: 'https://x.test/bad.jpg', code: 'unreachable_url', message: 'Timed out' }]);
+    expect(res.imagesFailed).toEqual([{ url: 'https://x.test/bad.jpg', code: 'timed_out', message: 'Took too long' }]);
     expect(calls.some((c) => c.method === 'DELETE')).toBe(true);
   });
 

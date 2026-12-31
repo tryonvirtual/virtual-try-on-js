@@ -40,7 +40,9 @@ info:
     ```
 
     Codes: `unauthorized`, `not_found`, `validation_error`, `rate_limited`,
-    `invalid_url`, `unreachable_url`, `not_an_image`, `too_large`.
+    `invalid_url`, `unreachable_url`, `timed_out`, `not_an_image`, `too_large`,
+    `shopify_products_managed_in_shopify`.
+    In `images_failed` of a new product also `no_time_left` and `not_stored`.
 servers:
   - url: https://api.integration.tryonvirtual.com/v1
     description: Production
@@ -143,7 +145,7 @@ paths:
                     type: string
                     format: uri
                   description: |
-                    Image URLs to import. Each is downloaded (10s timeout, 15 MB max, must be an image content type). URLs that fail are reported in `images_failed` without failing the request.
+                    Image URLs to import. Each is downloaded (30 seconds for the whole download, 15 MB max, must be an image content type, redirects are not followed, and the body must not be compressed: an answer with `Content-Encoding: gzip` is not accepted). All the images of one request have 60 seconds together. URLs that fail are reported in `images_failed` without failing the request: one that took too long has the code `timed_out`, one that was not reached within the 60 seconds `no_time_left`.
       responses:
         "201":
           description: Product created
@@ -167,6 +169,8 @@ paths:
                           type: string
         "400":
           $ref: "#/components/responses/ValidationError"
+        "403":
+          $ref: "#/components/responses/ShopifyManaged"
   /products/{product_id}:
     parameters:
       - name: product_id
@@ -252,6 +256,8 @@ paths:
                 properties:
                   deleted:
                     type: boolean
+        "403":
+          $ref: "#/components/responses/ShopifyManaged"
         "404":
           $ref: "#/components/responses/NotFound"
   /products/{product_id}/images:
@@ -267,7 +273,7 @@ paths:
         - Images
       summary: Add an image
       description: |
-        Either JSON with a public image `url` (we download it), or a multipart upload with an `image` file field. Max 15 MB. Allowed types: JPEG, PNG, WebP, GIF. The first image becomes the product's primary image.
+        Either JSON with a public image `url` (we download it), or a multipart upload with an `image` file field. Max 15 MB. Allowed types: JPEG, PNG, WebP, GIF. The first image becomes the product's primary image. A download has 30 seconds in all: one that takes longer answers 400 with the code `timed_out`. The image must not be compressed in transit: an answer with `Content-Encoding: gzip` is refused as `not_an_image`.
       requestBody:
         required: true
         content:
@@ -510,6 +516,12 @@ components:
             message:
               type: string
   responses:
+    ShopifyManaged:
+      description: "`shopify_products_managed_in_shopify`: the store is on Shopify, so products are created and deleted in Shopify."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     NotFound:
       description: Resource not found (or belongs to another shop)
       content:

@@ -4,7 +4,7 @@ import type { CreateProductInput, ImageFailure, Product, UpdateProductInput } fr
 
 const MAX_IMAGES = 10;
 /** Errors that are about the image URL itself; anything else (auth, server, rate limit, network) is thrown. */
-const IMAGE_ERROR_CODES = new Set(['invalid_url', 'unreachable_url', 'not_an_image', 'too_large', 'validation_error']);
+const IMAGE_ERROR_CODES = new Set(['invalid_url', 'unreachable_url', 'timed_out', 'not_an_image', 'too_large', 'validation_error']);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type UpsertInput = CreateProductInput & { external_id: string };

@@ -63,7 +63,7 @@ export interface paths {
                         handle?: string;
                         /** @description Your own identifier for this product (unique within your shop). Lets you look products up and wire the storefront using ids you already have. */
                         external_id?: string;
-                        /** @description Image URLs to import. Each is downloaded (10s timeout, 15 MB max, must be an image content type). URLs that fail are reported in `images_failed` without failing the request. */
+                        /** @description Image URLs to import. Each is downloaded (30 seconds for the whole download, 15 MB max, must be an image content type, redirects are not followed, and the body must not be compressed: an answer with `Content-Encoding: gzip` is not accepted). All the images of one request have 60 seconds together. URLs that fail are reported in `images_failed` without failing the request: one that took too long has the code `timed_out`, one that was not reached within the 60 seconds `no_time_left`. */
                         images?: string[];
                     };
                 };
@@ -86,6 +86,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["ValidationError"];
+                403: components["responses"]["ShopifyManaged"];
             };
         };
         delete?: never;
@@ -157,6 +158,7 @@ export interface paths {
                         };
                     };
                 };
+                403: components["responses"]["ShopifyManaged"];
                 404: components["responses"]["NotFound"];
             };
         };
@@ -220,7 +222,7 @@ export interface paths {
         put?: never;
         /**
          * Add an image
-         * @description Either JSON with a public image `url` (we download it), or a multipart upload with an `image` file field. Max 15 MB. Allowed types: JPEG, PNG, WebP, GIF. The first image becomes the product's primary image.
+         * @description Either JSON with a public image `url` (we download it), or a multipart upload with an `image` file field. Max 15 MB. Allowed types: JPEG, PNG, WebP, GIF. The first image becomes the product's primary image. A download has 30 seconds in all: one that takes longer answers 400 with the code `timed_out`. The image must not be compressed in transit: an answer with `Content-Encoding: gzip` is refused as `not_an_image`.
          */
         post: {
             parameters: {
@@ -433,6 +435,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description `shopify_products_managed_in_shopify`: the store is on Shopify, so products are created and deleted in Shopify. */
+        ShopifyManaged: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Resource not found (or belongs to another shop) */
         NotFound: {
             headers: {

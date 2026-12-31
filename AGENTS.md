@@ -77,7 +77,7 @@ const { product, imagesFailed } = await upsertByExternalId(tryon, {
 - Use the store's own id as `external_id`. The storefront can then use it directly, and the
   templates never need TryOn's ids. ([Using your own IDs](https://docs.tryonvirtual.com/developers/using-your-own-ids/))
 - Images are downloaded by TryOn: public URLs, JPEG, PNG, WebP or GIF, 15 MB at most. A URL that
-  fails is reported in `imagesFailed` with a code (`unreachable_url`, `not_an_image`,
+  fails is reported in `imagesFailed` with a code (`unreachable_url`, `timed_out`, `not_an_image`,
   `too_large`, `invalid_url`); tell the user about each one. ([Images](https://docs.tryonvirtual.com/developers/images/))
 - `upsertByExternalId` never changes the images of an existing product. When a product's photos
   change, call `replaceImages(tryon, product.id, urls)`.
@@ -166,8 +166,8 @@ If the button doesn't appear, check `isRenderable` for that product, then the br
   go product by product rather than all at once.
 - Errors have one shape, `{"error": {"code": "...", "message": "..."}}`; the client throws them
   as `TryOnError` with `code` and `status`. Codes: `unauthorized`, `not_found`,
-  `validation_error`, `rate_limited`, `invalid_url`, `unreachable_url`, `not_an_image`,
-  `too_large`. ([Errors and limits](https://docs.tryonvirtual.com/developers/errors-and-limits/))
+  `validation_error`, `rate_limited`, `invalid_url`, `unreachable_url`, `timed_out`, `not_an_image`,
+  `too_large`, `shopify_products_managed_in_shopify` (a Shopify store's products are created and deleted in Shopify). ([Errors and limits](https://docs.tryonvirtual.com/developers/errors-and-limits/))
 - At most 10 active API keys per account.
 
 ## Links
